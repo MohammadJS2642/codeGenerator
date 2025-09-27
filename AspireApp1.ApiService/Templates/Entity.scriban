@@ -1,0 +1,8 @@
+namespace {{namespace}}.Domain. Entities;
+
+	public class {{tableName|string.capitalize}}
+	{
+		{{for col in Columns}}
+		public {{col.type}} {{col.name|string.capitalize}} { get; set; }
+		{{end}}
+	}

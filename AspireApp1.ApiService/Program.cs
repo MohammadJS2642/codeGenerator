@@ -1,4 +1,6 @@
 using AspireApp1.ApiService;
+using AspireApp1.ApiService.Common;
+using AspireApp1.ApiService.Generator;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -61,6 +63,30 @@ app.MapGet("/tables", async (ApiServiceDbContext context) =>
 
     return Results.Ok(result);
 }).WithName("GetTables");
+
+app.MapGet("/generate", async (ApiServiceDbContext context) =>
+{
+    var tables = await context.InformationSchemaTables.ToListAsync();
+    var columns = await context.InformationSchemaColumns.ToListAsync();
+    var outputPath = Path.Combine(Directory.GetCurrentDirectory(), "GeneratedApp", "Domain", "Entities");
+    Directory.CreateDirectory(outputPath);
+
+    foreach (var t in tables)
+    {
+        var tableColumns = columns
+            .Where(c => c.TABLE_NAME == t.TABLE_NAME)
+            .Select(c => new
+            {
+                Name = c.COLUMN_NAME,
+                CSharpType = TypeMapper.MapToCSharpType(c.DATA_TYPE, true)
+            }).ToList();
+
+        CodeGenerator.GenerateEntity(outputPath, "GeneratedApp", t.TABLE_NAME, tableColumns);
+    }
+
+    return Results.Ok("Entities generated!");
+});
+
 
 app.MapDefaultEndpoints();
 
